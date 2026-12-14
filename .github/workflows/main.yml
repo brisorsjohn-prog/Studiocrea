@@ -14,15 +14,20 @@ jobs:
 
       - name: Unzip project
         run: |
-          unzip -q android-creative-suite-prompt__1_.zip -d project
+          ls -la
+          ZIP=$(find . -maxdepth 2 -name "*.zip" | head -1)
+          echo "Using: $ZIP"
+          unzip -q "$ZIP" -d project
           rm -rf project/node_modules
+          if [ ! -f project/package.json ]; then
+            INNER=$(dirname "$(find project -maxdepth 3 -name package.json -not -path '*/node_modules/*' | head -1)")
+            mv "$INNER" project_fixed && rm -rf project && mv project_fixed project
+          fi
           ls project
 
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: project/package-lock.json
 
       - uses: actions/setup-java@v4
         with:
@@ -34,7 +39,7 @@ jobs:
       - name: Install dependencies
         working-directory: project
         run: |
-          npm ci
+          npm install
           npm install --no-save @capacitor/cli@^8 @capacitor/android@^8
 
       - name: Build web assets
